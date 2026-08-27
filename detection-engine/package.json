@@ -1,0 +1,17 @@
+{
+  "name": "sentinelgate-detection-engine",
+  "version": "1.0.0",
+  "description": "SentinelGate Real-Time Risk Scoring and Anomaly Detection Engine",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node src/index.js"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "ioredis": "^5.4.1",
+    "pg": "^8.13.1"
+  }
+}

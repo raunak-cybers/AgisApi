@@ -1,0 +1,137 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sentinelgate-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: sentinel
+      POSTGRES_PASSWORD: gatepass2026!
+      POSTGRES_DB: sentinelgate
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinel -d sentinelgate"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: sentinelgate-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  demo-backend:
+    build:
+      context: ./demo-backend
+      dockerfile: Dockerfile
+    container_name: sentinelgate-demo-backend
+    restart: always
+    ports:
+      - "8003:8003"
+    environment:
+      - DEMO_BACKEND_PORT=8003
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8003/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  detection-engine:
+    build:
+      context: ./detection-engine
+      dockerfile: Dockerfile
+    container_name: sentinelgate-detection-engine
+    restart: always
+    ports:
+      - "8001:8001"
+    environment:
+      - DETECTION_ENGINE_PORT=8001
+      - REDIS_URL=redis://redis:6379
+      - DATABASE_URL=postgres://sentinel:gatepass2026!@postgres:5432/sentinelgate
+      - BURST_Z_SCORE_THRESHOLD=2.5
+      - ROTATION_WINDOW_SECONDS=30
+      - CLUSTER_SIMILARITY_THRESHOLD=0.82
+      - TIMING_ENTROPY_MIN_VARIANCE=0.05
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8001/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: sentinelgate-gateway
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - GATEWAY_PORT=8000
+      - GATEWAY_TARGET_URL=http://demo-backend:8003
+      - DETECTION_ENGINE_URL=http://detection-engine:8001
+      - ADMIN_API_URL=http://admin-api:8002
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      demo-backend:
+        condition: service_healthy
+      detection-engine:
+        condition: service_healthy
+
+  admin-api:
+    build:
+      context: ./admin-api
+      dockerfile: Dockerfile
+    container_name: sentinelgate-admin-api
+    restart: always
+    ports:
+      - "8002:8002"
+    environment:
+      - ADMIN_API_PORT=8002
+      - DATABASE_URL=postgres://sentinel:gatepass2026!@postgres:5432/sentinelgate
+      - JWT_SECRET=sentinelgate_jwt_secret_key_2026_production_safe_super_secure
+      - ADMIN_USERNAME=admin
+      - ADMIN_PASSWORD=sentinelgate2026!
+      - GATEWAY_URL=http://gateway:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      detection-engine:
+        condition: service_healthy
+
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: sentinelgate-dashboard
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_ADMIN_API_URL=http://localhost:8002
+      - VITE_GATEWAY_URL=http://localhost:8000
+    depends_on:
+      - admin-api
+      - gateway
+
+volumes:
+  pgdata:
+  redisdata:

@@ -1,0 +1,6 @@
+{
+  "name": "SentinelGate",
+  "description": "Real-Time API Abuse & Rate-Limit Evasion Detector for institutional web services (registration portals, result portals, ticketing systems).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

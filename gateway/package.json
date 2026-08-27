@@ -1,0 +1,17 @@
+{
+  "name": "sentinelgate-gateway",
+  "version": "1.0.0",
+  "description": "SentinelGate Traffic Interception Reverse Proxy & Dynamic Enforcement Layer",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node src/index.js"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "http-proxy-middleware": "^3.0.3",
+    "ioredis": "^5.4.1"
+  }
+}
